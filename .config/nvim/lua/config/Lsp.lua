@@ -36,6 +36,14 @@ vim.api.nvim_create_autocmd('LspAttach', {
             end, { desc = 'Code Actions' })
         end
 
+        -- Code Lens
+        if client:supports_method('textDocument/codeLens') then
+            vim.keymap.set('n', '<Leader>cl', vim.lsp.codelens.refresh,
+                { desc = 'Show Code Lens' })
+            vim.keymap.set('n', '<Leader>cL', vim.lsp.codelens.clear,
+                { desc = 'Hide Code Lens' })
+        end
+
         -- Completion (Handled by Blink.cmp)
         -- if client:supports_method('textDocument/completion') then
         --     vim.opt.completeopt = { 'menu', 'menuone', 'noinsert', 'fuzzy',
@@ -76,6 +84,38 @@ vim.api.nvim_create_autocmd('LspAttach', {
                 { desc = 'Open floating diagnostics' })
         end
 
+        -- Document Highlight
+        if client:supports_method('textDocument/documentHighlight') then
+            local documentHighlightGroup = vim.api.nvim_create_augroup(
+                'document-highlight', { clear = true })
+            vim.api.nvim_create_autocmd({ 'CursorHold', 'CursorHoldI' }, {
+                desc = 'Show Document Highlight',
+                group = documentHighlightGroup,
+                callback = function()
+                    vim.lsp.buf.document_highlight()
+                end,
+            })
+            vim.api.nvim_create_autocmd('CursorMoved', {
+                desc = 'Hide Document Highlight',
+                group = documentHighlightGroup,
+                callback = function()
+                    vim.lsp.buf.clear_references()
+                end,
+            })
+        end
+
+        -- Document Symbols
+        if client:supports_method('textDocument/documentSymbol') then
+            vim.keymap.set('n', '<Leader>cs', vim.lsp.buf.document_symbol,
+                { desc = 'Document Symbols' })
+        end
+
+        -- Folding
+        if client:supports_method('textDocument/foldingRange') then
+            vim.opt.foldmethod = 'expr'
+            vim.opt.foldexpr = 'v:lua.vim.lsp.foldexpr()'
+        end
+
         -- Formatting
         if client:supports_method('textDocument/formatting') then
             vim.keymap.set('n', '<Leader>cf', vim.lsp.buf.format,
@@ -88,6 +128,13 @@ vim.api.nvim_create_autocmd('LspAttach', {
                 { desc = 'Display hover information' })
         end
 
+        -- Inlay Hints
+        if client:supports_method('textDocument/inlayHint') then
+            vim.keymap.set('n', '<Leader>ci', function()
+                vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled())
+            end, { desc = 'Toggle inlay hints' })
+        end
+
         -- References
         if client:supports_method('textDocument/references') then
             vim.keymap.set('n', '<Leader>cr', vim.lsp.buf.references,
@@ -98,6 +145,16 @@ vim.api.nvim_create_autocmd('LspAttach', {
         if client:supports_method('textDocument/rename') then
             vim.keymap.set('n', '<Leader>cR', vim.lsp.buf.rename,
                 { desc = 'Rename' })
+        end
+
+        -- Semantic Tokens
+        if client:supports_method('textDocument/semanticTokens') then
+            vim.keymap.set('n', '<Leader>ct',
+                vim.lsp.semantic_tokens.force_refresh,
+                { desc = 'Refresh semantic tokens' })
+
+            -- To prevent overwritting Treesitter syntax highlighting
+            -- vim.highlight.priorities.semantic_tokens = 95
         end
     end,
 })
