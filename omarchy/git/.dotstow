@@ -1,0 +1,5 @@
+.config/git/config
+#
+
+[include]
+	path = ~/.config/git/custom-config

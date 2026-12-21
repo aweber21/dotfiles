@@ -1,0 +1,4 @@
+.config/nvim/init.lua
+--
+
+dofile(vim.fn.stdpath("config") .. "/custom.lua")
