@@ -15,10 +15,10 @@ so stowing and include-line management happen as one command.
 
 ```text
 dotfiles/
-  dotstow                 # the only script (generic)
-  <package>/
-    .dotstow              # manifest: which file to patch + how
-    <files to stow...>    # mirrored into $HOME by stow
+dotstow                 # the only script (generic)
+<package>/
+.dotstow              # manifest: which file to patch + how
+<files to stow...>    # mirrored into $HOME by stow
 ```
 
 ## Manifest format (`.dotstow`)
@@ -85,23 +85,23 @@ The marker includes a per-target id, so multiple entries per package don't colli
 ## Notes / gotchas
 
 - **No stow hooks exist** — always use `./dotstow`, not raw `stow`, or the
-  include block won't be managed.
+include block won't be managed.
 - **Idempotent** — re-running `install` won't duplicate the block.
 - **Backups** — before inserting/removing, the target is copied to
-  `<file>.bak.dotstow`.
+`<file>.bak.dotstow`.
 - **Order** — install = stow then insert (so the required file exists).
-  remove = un-insert then unstow (so you don't leave a dangling include).
+remove = un-insert then unstow (so you don't leave a dangling include).
 - **Config refresh/reset tools** — if a tool rewrites a config to defaults, it
-  may drop the inserted block. The stowed custom file remains; just re-run
-  `./dotstow install <package>`.
+may drop the inserted block. The stowed custom file remains; just re-run
+`./dotstow install <package>`.
 - **No-include formats** — configs with no comment/include mechanism (e.g. plain
-  JSON) can't use this paradigm; don't add a manifest for them.
+JSON) can't use this paradigm; don't add a manifest for them.
 - **Don't touch system-owned defaults** — keep customizations in `~/.config/` and
-  your dotfiles repo.
+your dotfiles repo.
 
 ## Adapting it
 
 - Add a new package = add a folder + `.dotstow` + your config file(s). (No per-package ignore file needed — the wrapper passes `--ignore` for `.dotstow`.)
 - Add a second target for the same package by adding another `---`-separated
-  entry to `.dotstow`.
+entry to `.dotstow`.
 - The script is the only place to change if you want different marker/behavior.

@@ -43,21 +43,21 @@ vim.cmd.syntax("on")
 
 -- Restore cursor position when reopening a file
 vim.api.nvim_create_autocmd("BufReadPost", {
-  callback = function(args)
-    local mark = vim.api.nvim_buf_get_mark(args.buf, '"')
-    local line = mark[1]
-    local last = vim.api.nvim_buf_line_count(args.buf)
-    local ft = vim.bo[args.buf].filetype
+    callback = function(args)
+        local mark = vim.api.nvim_buf_get_mark(args.buf, '"')
+        local line = mark[1]
+        local last = vim.api.nvim_buf_line_count(args.buf)
+        local ft = vim.bo[args.buf].filetype
 
-    if line > 0
-      and line <= last
-      and not ft:match("commit")
-      and not vim.tbl_contains({ "xxd", "gitrebase", "tutor" }, ft)
-      and not vim.wo.diff
-    then
-      pcall(vim.api.nvim_win_set_cursor, 0, mark)
-    end
-  end,
+        if line > 0
+            and line <= last
+            and not ft:match("commit")
+            and not vim.tbl_contains({ "xxd", "gitrebase", "tutor" }, ft)
+            and not vim.wo.diff
+        then
+            pcall(vim.api.nvim_win_set_cursor, 0, mark)
+        end
+    end,
 })
 
 -- Keybinds

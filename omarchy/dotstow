@@ -29,7 +29,7 @@ TARGET="${DOTSTOW_TARGET:-$HOME}"
 MANIFEST=".dotstow"
 
 usage() {
-  cat <<'EOF'
+    cat <<'EOF'
 Usage: ./dotstow <install|remove|status> <package|all>
 
 Commands:
@@ -46,125 +46,125 @@ die() { printf 'dotstow: %s\n' "$*" >&2; exit 1; }
 info() { printf 'dotstow: %s\n' "$*"; }
 
 packages() {
-  # List package dirs that contain a .dotstow manifest.
-  local d
-  for d in "$REPO"/*/; do
-    [[ -f "$d/$MANIFEST" ]] && basename "$d"
-  done
+    # List package dirs that contain a .dotstow manifest.
+    local d
+    for d in "$REPO"/*/; do
+        [[ -f "$d/$MANIFEST" ]] && basename "$d"
+    done
 }
 
 marker_token() { # pkg target
-  # Include a short hash of the target so multiple entries per package don't collide.
-  local pkg="$1" target="$2" hash
-  hash="$(printf '%s' "$target" | cksum | awk '{print $1}')"
-  printf 'dotstow:%s:%s' "$pkg" "$hash"
+    # Include a short hash of the target so multiple entries per package don't collide.
+    local pkg="$1" target="$2" hash
+    hash="$(printf '%s' "$target" | cksum | awk '{print $1}')"
+    printf 'dotstow:%s:%s' "$pkg" "$hash"
 }
 
 make_begin() { # token prefix suffix
-  local token="$1" pre="$2" suf="${3-}"
-  if [[ -n "$suf" ]]; then
-    printf '%s >>> %s:begin >>> %s' "$pre" "$token" "$suf"
-  else
-    printf '%s >>> %s:begin >>>' "$pre" "$token"
-  fi
+    local token="$1" pre="$2" suf="${3-}"
+    if [[ -n "$suf" ]]; then
+        printf '%s >>> %s:begin >>> %s' "$pre" "$token" "$suf"
+    else
+        printf '%s >>> %s:begin >>>' "$pre" "$token"
+    fi
 }
 
 make_end() { # token prefix suffix
-  local token="$1" pre="$2" suf="${3-}"
-  if [[ -n "$suf" ]]; then
-    printf '%s <<< %s:end <<< %s' "$pre" "$token" "$suf"
-  else
-    printf '%s <<< %s:end <<<' "$pre" "$token"
-  fi
+    local token="$1" pre="$2" suf="${3-}"
+    if [[ -n "$suf" ]]; then
+        printf '%s <<< %s:end <<< %s' "$pre" "$token" "$suf"
+    else
+        printf '%s <<< %s:end <<<' "$pre" "$token"
+    fi
 }
 
 has_block() { # token file
-  local token="$1" file="$2"
-  grep -Fq "${token}:begin" "$file"
+    local token="$1" file="$2"
+    grep -Fq "${token}:begin" "$file"
 }
 
 backup_file() { # file
-  local file="$1"
-  cp -a -- "$file" "$file.bak.dotstow"
+    local file="$1"
+    cp -a -- "$file" "$file.bak.dotstow"
 }
 
 insert_block() { # pkg file pre suf content_file
-  local pkg="$1" file="$2" pre="$3" suf="${4-}" content_file="$5"
-  local token begin endm
+    local pkg="$1" file="$2" pre="$3" suf="${4-}" content_file="$5"
+    local token begin endm
 
-  if [[ ! -e "$file" ]]; then
-    die "target does not exist (create/base config missing?): $file"
-  fi
-
-  token="$(marker_token "$pkg" "$file")"
-  if has_block "$token" "$file"; then
-    info "[$pkg] block already present: $file"
-    return 0
-  fi
-
-  begin="$(make_begin "$token" "$pre" "$suf")"
-  endm="$(make_end "$token" "$pre" "$suf")"
-
-  backup_file "$file"
-  {
-    printf '\n%s\n' "$begin"
-    cat -- "$content_file"
-    # ensure content ends with a newline before the end marker
-    if [[ -s "$content_file" ]] && [[ "$(tail -c 1 -- "$content_file"; printf x)" != $'\nx' ]]; then
-      printf '\n'
+    if [[ ! -e "$file" ]]; then
+        die "target does not exist (create/base config missing?): $file"
     fi
-    printf '%s\n' "$endm"
-  } >> "$file"
-  info "[$pkg] inserted include block: $file"
+
+    token="$(marker_token "$pkg" "$file")"
+    if has_block "$token" "$file"; then
+        info "[$pkg] block already present: $file"
+        return 0
+    fi
+
+    begin="$(make_begin "$token" "$pre" "$suf")"
+    endm="$(make_end "$token" "$pre" "$suf")"
+
+    backup_file "$file"
+    {
+        printf '\n%s\n' "$begin"
+        cat -- "$content_file"
+        # ensure content ends with a newline before the end marker
+        if [[ -s "$content_file" ]] && [[ "$(tail -c 1 -- "$content_file"; printf x)" != $'\nx' ]]; then
+            printf '\n'
+        fi
+        printf '%s\n' "$endm"
+    } >> "$file"
+    info "[$pkg] inserted include block: $file"
 }
 
 remove_block() { # pkg file
-  local pkg="$1" file="$2"
-  local token tmp
+    local pkg="$1" file="$2"
+    local token tmp
 
-  if [[ ! -e "$file" ]]; then
-    info "[$pkg] target missing, skipping: $file"
-    return 0
-  fi
+    if [[ ! -e "$file" ]]; then
+        info "[$pkg] target missing, skipping: $file"
+        return 0
+    fi
 
-  token="$(marker_token "$pkg" "$file")"
-  if ! has_block "$token" "$file"; then
-    info "[$pkg] no block to remove: $file"
-    return 0
-  fi
+    token="$(marker_token "$pkg" "$file")"
+    if ! has_block "$token" "$file"; then
+        info "[$pkg] no block to remove: $file"
+        return 0
+    fi
 
-  backup_file "$file"
-  tmp="$(mktemp)"
-  # Remove the managed block (begin..end inclusive). Also drop a single
-  # leading blank line immediately before the block, if present.
-  awk -v token="$token" '
+    backup_file "$file"
+    tmp="$(mktemp)"
+    # Remove the managed block (begin..end inclusive). Also drop a single
+    # leading blank line immediately before the block, if present.
+    awk -v token="$token" '
     index($0, token ":begin") { inblock=1; hadblank=0; next }
     index($0, token ":end")   { inblock=0; next }
     inblock { next }
     {
-      if (pending != "") { print pending }
-      pending = $0
+    if (pending != "") { print pending }
+    pending = $0
     }
     END {
-      if (pending != "" ) print pending
+    if (pending != "" ) print pending
     }
-  ' "$file" > "$tmp"
+    ' "$file" > "$tmp"
 
-  mv -- "$tmp" "$file"
-  info "[$pkg] removed include block: $file"
+    mv -- "$tmp" "$file"
+    info "[$pkg] removed include block: $file"
 }
 
 status_block() { # pkg file
-  local pkg="$1" file="$2"
-  local token
-  token="$(marker_token "$pkg" "$file")"
-  if [[ ! -e "$file" ]]; then
-    printf '[%s] MISSING  %s\n' "$pkg" "$file"
-  elif has_block "$token" "$file"; then
-    printf '[%s] PRESENT  %s\n' "$pkg" "$file"
-  else
-    printf '[%s] ABSENT   %s\n' "$pkg" "$file"
-  fi
+    local pkg="$1" file="$2"
+    local token
+    token="$(marker_token "$pkg" "$file")"
+    if [[ ! -e "$file" ]]; then
+        printf '[%s] MISSING  %s\n' "$pkg" "$file"
+    elif has_block "$token" "$file"; then
+        printf '[%s] PRESENT  %s\n' "$pkg" "$file"
+    else
+        printf '[%s] ABSENT   %s\n' "$pkg" "$file"
+    fi
 }
 
 # Parse manifest and run callback for each entry.
@@ -173,77 +173,77 @@ status_block() { # pkg file
 #   remove:  remove_block pkg file
 #   status:  status_block pkg file
 for_each_entry() { # pkg action
-  local pkg="$1" action="$2" manifest="$REPO/$pkg/$MANIFEST"
-  local tmpdir entryfile target pre suf content_file
-  local -a blocks=()
-  local i block
+    local pkg="$1" action="$2" manifest="$REPO/$pkg/$MANIFEST"
+    local tmpdir entryfile target pre suf content_file
+    local -a blocks=()
+    local i block
 
-  [[ -f "$manifest" ]] || die "missing manifest: $manifest"
+    [[ -f "$manifest" ]] || die "missing manifest: $manifest"
 
-  tmpdir="$(mktemp -d)"
-  # shellcheck disable=SC2064
-  trap "rm -rf '$tmpdir'" RETURN
+    tmpdir="$(mktemp -d)"
+    # shellcheck disable=SC2064
+    trap "rm -rf '$tmpdir'" RETURN
 
-  # Split manifest into entry blocks separated by lines that are exactly '---'.
-  # Each block: line1=target, line2=comment_prefix, line3=comment_suffix, rest=content.
-  awk -v dir="$tmpdir" '
+    # Split manifest into entry blocks separated by lines that are exactly '---'.
+    # Each block: line1=target, line2=comment_prefix, line3=comment_suffix, rest=content.
+    awk -v dir="$tmpdir" '
     function flush() {
-      if (n > 0) {
-        out = dir "/entry_" count ".txt"
-        for (i = 1; i <= n; i++) print lines[i] > out
-        close(out)
-        count++
-        n = 0
-      }
+    if (n > 0) {
+    out = dir "/entry_" count ".txt"
+    for (i = 1; i <= n; i++) print lines[i] > out
+    close(out)
+    count++
+    n = 0
+    }
     }
     /^---[[:space:]]*$/ { flush(); next }
     { lines[++n] = $0 }
     END { flush() }
-  ' "$manifest"
+    ' "$manifest"
 
-  # Collect entry files in order
-  while IFS= read -r entryfile; do
-    blocks+=("$entryfile")
-  done < <(find "$tmpdir" -maxdepth 1 -type f -name 'entry_*.txt' | sort)
+    # Collect entry files in order
+    while IFS= read -r entryfile; do
+        blocks+=("$entryfile")
+    done < <(find "$tmpdir" -maxdepth 1 -type f -name 'entry_*.txt' | sort)
 
-  ((${#blocks[@]} > 0)) || die "[$pkg] manifest has no entries: $manifest"
+    ((${#blocks[@]} > 0)) || die "[$pkg] manifest has no entries: $manifest"
 
-  for entryfile in "${blocks[@]}"; do
-    # Read fixed-argument lines (1=target, 2=prefix, 3=suffix)
-    target="$(sed -n '1p' "$entryfile")"
-    pre="$(sed -n '2p' "$entryfile")"
-    suf="$(sed -n '3p' "$entryfile")"
+    for entryfile in "${blocks[@]}"; do
+        # Read fixed-argument lines (1=target, 2=prefix, 3=suffix)
+        target="$(sed -n '1p' "$entryfile")"
+        pre="$(sed -n '2p' "$entryfile")"
+        suf="$(sed -n '3p' "$entryfile")"
 
-    # Trim CR if present (defensive)
-    target="${target%$'\r'}"
-    pre="${pre%$'\r'}"
-    suf="${suf%$'\r'}"
+        # Trim CR if present (defensive)
+        target="${target%$'\r'}"
+        pre="${pre%$'\r'}"
+        suf="${suf%$'\r'}"
 
-    [[ -n "$target" ]] || continue  # skip empty blocks
-    [[ -n "$pre" ]] || die "[$pkg] missing comment prefix for target: $target"
+        [[ -n "$target" ]] || continue  # skip empty blocks
+        [[ -n "$pre" ]] || die "[$pkg] missing comment prefix for target: $target"
 
-    # Expand leading ~ in target for convenience.
-    if [[ "$target" == "~/"* ]]; then
-      target="$TARGET/${target#~/}"
-    elif [[ "$target" != /* ]]; then
-      target="$TARGET/$target"
-    fi
+        # Expand leading ~ in target for convenience.
+        if [[ "$target" == "~/"* ]]; then
+            target="$TARGET/${target#~/}"
+        elif [[ "$target" != /* ]]; then
+            target="$TARGET/$target"
+        fi
 
-    # Content is everything from line 4 onward (verbatim).
-    content_file="$tmpdir/content_$(basename "$entryfile")"
-    tail -n +4 "$entryfile" > "$content_file"
+        # Content is everything from line 4 onward (verbatim).
+        content_file="$tmpdir/content_$(basename "$entryfile")"
+        tail -n +4 "$entryfile" > "$content_file"
 
-    # Require non-empty content
-    if [[ ! -s "$content_file" ]]; then
-      die "[$pkg] missing include content for target: $target"
-    fi
+        # Require non-empty content
+        if [[ ! -s "$content_file" ]]; then
+            die "[$pkg] missing include content for target: $target"
+        fi
 
-    case "$action" in
-      install) insert_block "$pkg" "$target" "$pre" "$suf" "$content_file" ;;
-      remove)  remove_block "$pkg" "$target" ;;
-      status)  status_block "$pkg" "$target" ;;
-    esac
-  done
+        case "$action" in
+            install) insert_block "$pkg" "$target" "$pre" "$suf" "$content_file" ;;
+            remove)  remove_block "$pkg" "$target" ;;
+            status)  status_block "$pkg" "$target" ;;
+        esac
+    done
 }
 
 # Stow ignore pattern for manifests (kept in one place: this script).
@@ -251,56 +251,56 @@ for_each_entry() { # pkg action
 STOW_IGNORE=(--ignore='^\.dotstow$')
 
 run_install() { # pkg
-  local pkg="$1"
-  [[ -d "$REPO/$pkg" ]] || die "unknown package: $pkg"
-  info "[$pkg] stowing into $TARGET"
-  stow "${STOW_IGNORE[@]}" -d "$REPO" -t "$TARGET" "$pkg"
-  for_each_entry "$pkg" install
+    local pkg="$1"
+    [[ -d "$REPO/$pkg" ]] || die "unknown package: $pkg"
+    info "[$pkg] stowing into $TARGET"
+    stow "${STOW_IGNORE[@]}" -d "$REPO" -t "$TARGET" "$pkg"
+    for_each_entry "$pkg" install
 }
 
 run_remove() { # pkg
-  local pkg="$1"
-  [[ -d "$REPO/$pkg" ]] || die "unknown package: $pkg"
-  # Remove include blocks first so we don't leave dangling requires behind.
-  for_each_entry "$pkg" remove
-  info "[$pkg] unstowing from $TARGET"
-  stow "${STOW_IGNORE[@]}" -d "$REPO" -t "$TARGET" -D "$pkg"
+    local pkg="$1"
+    [[ -d "$REPO/$pkg" ]] || die "unknown package: $pkg"
+    # Remove include blocks first so we don't leave dangling requires behind.
+    for_each_entry "$pkg" remove
+    info "[$pkg] unstowing from $TARGET"
+    stow "${STOW_IGNORE[@]}" -d "$REPO" -t "$TARGET" -D "$pkg"
 }
 
 run_status() { # pkg
-  local pkg="$1"
-  [[ -d "$REPO/$pkg" ]] || die "unknown package: $pkg"
-  for_each_entry "$pkg" status
+    local pkg="$1"
+    [[ -d "$REPO/$pkg" ]] || die "unknown package: $pkg"
+    for_each_entry "$pkg" status
 }
 
 main() {
-  local cmd="${1:-}" pkg="${2:-}"
+    local cmd="${1:-}" pkg="${2:-}"
 
-  [[ -n "$cmd" ]] || { usage; exit 2; }
-  case "$cmd" in
-    -h|--help|help) usage; exit 0 ;;
-    install|remove|status) ;;
-    *) usage; die "unknown command: $cmd" ;;
-  esac
-
-  [[ -n "$pkg" ]] || die "missing package name (or 'all')"
-
-  local pkgs=()
-  if [[ "$pkg" == "all" ]]; then
-    while IFS= read -r p; do pkgs+=("$p"); done < <(packages)
-    ((${#pkgs[@]} > 0)) || die "no packages with a $MANIFEST manifest found"
-  else
-    pkgs=("$pkg")
-  fi
-
-  local p
-  for p in "${pkgs[@]}"; do
+    [[ -n "$cmd" ]] || { usage; exit 2; }
     case "$cmd" in
-      install) run_install "$p" ;;
-      remove)  run_remove  "$p" ;;
-      status)  run_status  "$p" ;;
+        -h|--help|help) usage; exit 0 ;;
+        install|remove|status) ;;
+        *) usage; die "unknown command: $cmd" ;;
     esac
-  done
+
+    [[ -n "$pkg" ]] || die "missing package name (or 'all')"
+
+    local pkgs=()
+    if [[ "$pkg" == "all" ]]; then
+        while IFS= read -r p; do pkgs+=("$p"); done < <(packages)
+        ((${#pkgs[@]} > 0)) || die "no packages with a $MANIFEST manifest found"
+    else
+        pkgs=("$pkg")
+    fi
+
+    local p
+    for p in "${pkgs[@]}"; do
+        case "$cmd" in
+            install) run_install "$p" ;;
+            remove)  run_remove  "$p" ;;
+            status)  run_status  "$p" ;;
+        esac
+    done
 }
 
 main "$@"

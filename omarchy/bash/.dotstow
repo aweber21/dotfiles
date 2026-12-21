@@ -2,5 +2,5 @@
 #
 
 if [ -f "$HOME/.config/bash/custom.bashrc" ]; then
-  . "$HOME/.config/bash/custom.bashrc"
+    . "$HOME/.config/bash/custom.bashrc"
 fi
