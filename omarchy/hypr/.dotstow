@@ -1,0 +1,4 @@
+.config/hypr/hyprland.lua
+--
+
+require("hypr.custom")
