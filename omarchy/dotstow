@@ -255,14 +255,20 @@ run_install() { # pkg
     [[ -d "$REPO/$pkg" ]] || die "unknown package: $pkg"
     info "[$pkg] stowing into $TARGET"
     stow "${STOW_IGNORE[@]}" -d "$REPO" -t "$TARGET" "$pkg"
-    for_each_entry "$pkg" install
+    if [[ -f "$REPO/$pkg/$MANIFEST" ]]; then
+        for_each_entry "$pkg" install
+    else
+        info "[$pkg] no $MANIFEST manifest; stow only"
+    fi
 }
 
 run_remove() { # pkg
     local pkg="$1"
     [[ -d "$REPO/$pkg" ]] || die "unknown package: $pkg"
     # Remove include blocks first so we don't leave dangling requires behind.
-    for_each_entry "$pkg" remove
+    if [[ -f "$REPO/$pkg/$MANIFEST" ]]; then
+        for_each_entry "$pkg" remove
+    fi
     info "[$pkg] unstowing from $TARGET"
     stow "${STOW_IGNORE[@]}" -d "$REPO" -t "$TARGET" -D "$pkg"
 }
@@ -270,7 +276,11 @@ run_remove() { # pkg
 run_status() { # pkg
     local pkg="$1"
     [[ -d "$REPO/$pkg" ]] || die "unknown package: $pkg"
-    for_each_entry "$pkg" status
+    if [[ -f "$REPO/$pkg/$MANIFEST" ]]; then
+        for_each_entry "$pkg" status
+    else
+        info "[$pkg] no $MANIFEST manifest; stow-only package"
+    fi
 }
 
 main() {
