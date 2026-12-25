@@ -1,6 +1,6 @@
 # VT Git Configuration
 [user]
-  name = Andrew Weber
-  email = aweber21@vt.edu
+    name = Andrew Weber
+    email = aweber21@vt.edu
 [core]
-  editor = nvim
+    editor = nvim
