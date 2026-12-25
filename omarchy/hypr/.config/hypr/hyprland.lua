@@ -23,4 +23,6 @@ require("hypr.autostart")
 -- Toggle config flags dynamically.
 require("default.hypr.toggles")
 -- Add any other personal Hyprland configuration below.
--- o.window("qemu", { workspace = "5" })
+
+-- Environment Variables
+hl.env("NODE_EXTRA_CA_CERTS", "/etc/ca-certificates/extracted/tls-ca-bundle.pem")
